@@ -3,26 +3,94 @@
 % Resumen en español
 \Large{\textsc{\textcolor{nar}{Resumen}}} \par
 \vspace{0.2cm}
-\normalsize{Número máximo de palabras: 500
+\normalsize{Este Trabajo Fin de Grado parte del \textit{PhantomX Mark III}, un
+robot hexápodo de dieciocho grados de libertad cuya mecánica y cuyos
+servomotores DYNAMIXEL AX-12A seguían siendo útiles, pero cuyo controlador
+original, una tarjeta ArbotiX con un firmware heredado, limitaba su uso en
+investigación y docencia por su escasa capacidad de cómputo, su falta de
+modularidad y la imposibilidad de integrarlo con herramientas actuales.
 
-...}
+El trabajo moderniza la plataforma en dos niveles. En el nivel bajo, se sustituye
+el controlador por un microcontrolador ESP32 y se diseña una PCB que adapta sus
+señales al bus \textit{half-duplex} de los actuadores. Sobre ella se desarrolla
+un firmware propio en ESP-IDF y FreeRTOS que incluye el driver del protocolo
+DYNAMIXEL, la cinemática inversa de las patas, la cinemática del cuerpo y un
+generador de marchas trípode, de onda y tetrapódica. El firmware ejecuta un ciclo
+de control de 20~ms, suaviza los cambios de postura y supervisa la temperatura,
+la tensión y la carga de cada servomotor.
 
-\vspace{0.9cm}
+En el nivel alto, una Raspberry~Pi~4 integra el robot en ROS~2 mediante un nodo
+puente que traduce las consignas de velocidad y postura al protocolo serie del
+ESP32 y publica la odometría y la telemetría de los actuadores. A esta base se
+añaden un LiDAR RPLIDAR A1M8, un evitador reactivo de obstáculos y un panel web
+desde el que se controla y supervisa el robot.
+
+El resultado es una plataforma modular, documentada y de código abierto que
+recupera un robot existente y lo deja preparado para futuros trabajos de
+navegación autónoma.} \par
+
+\vspace{0.8cm}
+
+% Palabras clave
+\Large{\textsc{\textcolor{nar}{Palabras Clave}}} \par
+\vspace{0.2cm}
+\normalsize{\mbox{Robot hexápodo}~$\cdot$
+\mbox{Cinemática inversa}~$\cdot$
+\mbox{Generación de marchas}~$\cdot$
+\mbox{ROS~2}~$\cdot$
+\mbox{ESP32}~$\cdot$
+\mbox{FreeRTOS}~$\cdot$
+\mbox{DYNAMIXEL AX-12A}~$\cdot$
+\mbox{Bus \textit{half-duplex}}~$\cdot$
+\mbox{Diseño de PCB}~$\cdot$
+\mbox{Raspberry~Pi}~$\cdot$
+\mbox{LiDAR}} \par
+
+\newpage
+\chapter*{}
 
 % Summary (resumen en inglés)
 \Large{\textsc{\textcolor{nar}{Summary}}} \par
 \vspace{0.2cm}
-\normalsize{Maximum number of words: 500
+\normalsize{This Bachelor's Thesis starts from the \textit{PhantomX Mark III},
+an eighteen-degree-of-freedom hexapod robot whose mechanics and DYNAMIXEL
+AX-12A servomotors were still usable, but whose original controller, an
+ArbotiX board running legacy firmware, limited its use in research and
+teaching because of its low computing power, its lack of modularity and the
+impossibility of integrating it with current tools.
 
-...}
-\vspace{0.9cm}
+The work modernises the platform at two levels. At the low level, the
+controller is replaced by an ESP32 microcontroller and a PCB is designed to
+adapt its signals to the half-duplex bus of the actuators. On top of it, a
+custom firmware based on ESP-IDF and FreeRTOS is developed, including the
+DYNAMIXEL protocol driver, the inverse kinematics of the legs, the body
+kinematics and a gait generator for tripod, ripple and tetrapod gaits. The
+firmware runs a 20~ms control cycle, smooths posture changes and monitors the
+temperature, voltage and load of each servomotor.
 
-% Palabras clave
-\Large{\textsc{\textcolor{nar}{Palabras Clave}}} \par \par
-\vspace{0.2cm}
-\normalsize{Deben reflejar el contenido del trabajo, deberían servir para localizar el TFG mediante búsqueda bibliográfica...} \par
+At the high level, a Raspberry~Pi~4 integrates the robot into ROS~2 through a
+bridge node that translates velocity and posture commands into the serial
+protocol of the ESP32 and publishes the odometry and actuator telemetry. An
+RPLIDAR A1M8 LiDAR, a reactive obstacle avoider and a web panel to control and
+monitor the robot complete the system.
+
+The result is a modular, documented and open-source platform that brings an
+existing robot back into use and leaves it ready for future autonomous
+navigation work.} \par
+
 \vspace{0.8cm}
 
+% Keywords
 \Large{\textsc{\textcolor{nar}{Keywords}}} \par
 \vspace{0.2cm}
-\normalsize{...} \par
+\normalsize{\mbox{Hexapod robot}~$\cdot$
+\mbox{Inverse kinematics}~$\cdot$
+\mbox{Gait generation}~$\cdot$
+\mbox{ROS~2}~$\cdot$
+\mbox{ESP32}~$\cdot$
+\mbox{FreeRTOS}~$\cdot$
+\mbox{DYNAMIXEL AX-12A}~$\cdot$
+\mbox{Half-duplex bus}~$\cdot$
+\mbox{PCB design}~$\cdot$
+\mbox{Raspberry~Pi}~$\cdot$
+\mbox{LiDAR}} \par

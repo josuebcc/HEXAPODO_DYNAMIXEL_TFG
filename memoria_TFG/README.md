@@ -1,11 +1,39 @@
-Se debe tener en cuenta lo siguiente:
+# Memoria del TFG
 
-1. Una cita que esté en el archivo biblio.bib pero no esté referenciada en el documento con \cite{...}, no aparecerá en la bibliografía.
+Fuentes LaTeX de la memoria *Diseño e implementación del motor cinemático y
+navegación de un robot hexápodo en ROS 2*. El PDF compilado se versiona como
+`main.pdf`.
 
-2. Se debe introducir el nombre del Grado, el Título y el Nombre del autor tanto en "portadaBlanca.tex" como en "portadaNaranja.tex".
+## Compilación
 
-3. Para modificar el Nombre del autor en el encabezado, cambiar la línea 102 del archivo "main.tex". Para modificar el Título del TFG del pie de página, cambiar la línea 103 del mismo archivo.
+Se necesita TeX Live con `pdflatex`, `bibtex` y `latexmk`. En Debian o Ubuntu:
 
-4. Las páginas de Agradecimientos y Lista de acrónimos son opcionales. Si no se desean, se pueden eliminar quitando las líneas 126 y 141 del archivo "main.tex", respectivamente.
+```bash
+sudo apt install latexmk texlive-latex-extra texlive-lang-spanish \
+    texlive-fonts-extra texlive-pictures
+```
 
-5. El índice de figuras y el de tablas también son opcionales. Si no se desean, se pueden eliminar quitando las líneas 135 y 136 del archivo "main.tex", respectivamente. Si se eliminan ambas, quitar también las líneas 134, 137 y 138.
+```bash
+cd memoria_TFG
+latexmk -pdf main.tex
+```
+
+Los archivos auxiliares de LaTeX no se versionan.
+
+## Estructura
+
+```text
+main.tex      Paquetes, formato, encabezado, pie y orden de los capítulos
+portada/      Portadas naranja y blanca, y logotipos de la ETSIT
+pre/          Resumen, agradecimientos y lista de acrónimos
+capitulos/    Un directorio por capítulo y otro para los anexos, con sus figuras
+biblio.bib    Bibliografía en BibTeX (estilo unsrt)
+```
+
+## Notas
+
+- El título del trabajo aparece en `portada/portadaNaranja.tex`,
+  `portada/portadaBlanca.tex` y en el pie de página definido con
+  `\fancyfoot` en `main.tex`. Si cambia, hay que actualizar los tres.
+- Solo se incluyen en la bibliografía las entradas de `biblio.bib` citadas con
+  `\cite{...}`.

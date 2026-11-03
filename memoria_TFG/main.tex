@@ -143,6 +143,10 @@
 \input{portada/portadaNaranja.tex}
 \empty
 
+% Hoja con los datos del TFG
+\input{portada/segunda.tex}
+\empty
+
 % Segunda portada
 \input{portada/portadaBlanca.tex}
 \empty
@@ -178,7 +182,7 @@
     \import{capitulos/cap1/}{estadoDelArte.tex}
 \newpage
 
-\chapter{Marco Teórico y Fundamentos}
+\chapter{Marco teórico y fundamentos}
     \import{capitulos/cap2/}{fundamentos.tex}
 \newpage
 
@@ -192,6 +196,10 @@
     \import{capitulos/cap5/}{lineasfuturas.tex}
 
 \newpage
+% Bibliografía compacta: sin el espacio de párrafo de parskip entre entradas.
+\let\oldthebibliography\thebibliography
+\renewcommand{\thebibliography}[1]{\oldthebibliography{#1}%
+    \setlength{\parskip}{0pt}\setlength{\itemsep}{2pt}}
 \bibliographystyle{unsrt}
 \bibliography{biblio}
 

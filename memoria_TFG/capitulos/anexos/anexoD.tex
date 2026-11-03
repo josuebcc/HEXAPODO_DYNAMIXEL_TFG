@@ -1,38 +1,47 @@
 \setcounter{table}{0}
 \renewcommand{\thetable}{D.\arabic{table}}
 \renewcommand{\theHtable}{D.\arabic{table}}
+\setcounter{section}{0}
+\renewcommand{\thesection}{D.\arabic{section}}
+\renewcommand{\theHsection}{D.\arabic{section}}
 
-Este anexo describe el procedimiento necesario para compilar, cargar y poner en
-funcionamiento el firmware de bajo nivel sobre el hexápodo, así como para instalar,
-compilar y lanzar el subsistema ROS~2 que se ejecuta en la Raspberry~Pi. El objetivo
-no es repetir la arquitectura desarrollada en el Capítulo~4, sino proporcionar una
-secuencia reproducible de preparación, arranque, comprobación y parada para ambos
-subsistemas.
+\lstdefinestyle{manual}{basicstyle=\ttfamily\small,frame=single,
+    breaklines=true,columns=fullflexible,keepspaces=true}
+\newcommand{\avisomanual}[1]{%
+    \par\noindent\fcolorbox{black}{gray!10}{%
+        \parbox{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}{#1}}\par}
 
-\section*{D.1. Requisitos previos y seguridad}
+\begingroup
+\setlength{\intextsep}{6pt}
 
-Para cargar el firmware se necesita un equipo con ESP-IDF~5.5.1, un cable USB
-de programación y acceso al directorio del proyecto \texttt{firmware\_esp32}. En el
-robot, los 18 AX-12A deben estar configurados a 1~Mbit/s y con los
-identificadores indicados en la Tabla~\ref{tab:manual_ids_servos}. La PCB debe
-proporcionar la adaptación \textit{half-duplex} y la alimentación descritas en
-las Subsecciones~\ref{subsec:hw_half_duplex} y~\ref{subsec:driver_ax12}.
+Este anexo recoge los pasos para poner el hexápodo en marcha desde cero. Tiene
+dos partes que pueden usarse por separado. La primera cubre el firmware del
+ESP32, que basta para mover el robot enviándole comandos por un puerto serie. La
+segunda cubre el sistema ROS~2 de la Raspberry~Pi, que añade el LiDAR, el
+evitador de obstáculos y el panel web. Se supone que el hardware está montado
+como se describe en el Capítulo~\ref{cap:hardware}.
 
-\noindent\fcolorbox{black}{gray!10}{%
-    \parbox{0.94\textwidth}{%
-        \textbf{Precaución.} Durante la primera puesta en marcha el hexápodo
-        debe permanecer elevado, con todas las patas libres y sin personas u
-        objetos dentro de su recorrido. Al arrancar, el firmware activa el par
-        de los actuadores y envía la postura neutral, aunque el modo de marcha
-        inicial sea \texttt{STOP}. Todas las conexiones deben realizarse con la
-        alimentación de los actuadores desconectada.
-    }%
-}
+\section{Antes de empezar}
+
+Se necesitan los siguientes elementos:
+
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+    \item Un ordenador con ESP-IDF~5.5.1 instalado y un cable USB para
+          programar el ESP32.
+    \item Una Raspberry~Pi~4 con Ubuntu~24.04 y ROS~2 Jazzy instalados.
+    \item Los 18 servomotores AX-12A configurados a una velocidad de
+          comunicación de 1~Mbit/s.
+    \item La batería LiPo~3S cargada.
+\end{itemize}
+
+Los AX-12A vienen de fábrica con el identificador~1, así que antes de
+conectarlos al mismo bus hay que asignar a cada uno el suyo con una herramienta
+de configuración compatible, según la Tabla~\ref{tab:manual_ids_servos}.
 
 \begin{table}[H]
     \centering
-    \small
-    \begin{tabularx}{\textwidth}{@{}Xccc@{}}
+    \captionsetup{skip=4pt}
+    \begin{tabular}{@{}lccc@{}}
         \toprule
         \textbf{Pata} & \textbf{Coxa} & \textbf{Fémur} & \textbf{Tibia} \\
         \midrule
@@ -43,92 +52,75 @@ las Subsecciones~\ref{subsec:hw_half_duplex} y~\ref{subsec:driver_ax12}.
         Derecha media       & 14 & 16 & 18 \\
         Derecha delantera   & 2  & 4  & 6  \\
         \bottomrule
-    \end{tabularx}
-    \caption{Identificadores de los AX-12A utilizados por el firmware.}
+    \end{tabular}
+    \caption{Identificadores de los AX-12A por pata y articulación.}
     \label{tab:manual_ids_servos}
 \end{table}
 
-\section*{D.2. Conexiones utilizadas por el firmware}
+\avisomanual{\textbf{Precaución.} Las primeras pruebas se hacen con el robot
+elevado, las patas libres y nadie a su alcance. Al arrancar, el firmware activa
+el par de los servos y lleva las patas a la postura neutral, aunque el modo
+inicial sea \texttt{STOP}. Las conexiones se hacen siempre con la alimentación
+de los actuadores desconectada.}
 
-El ESP32 emplea tres UART diferentes. La UART0 queda reservada para la carga y
-los mensajes de depuración; la UART1 recibe los comandos de control; y la UART2
-se conecta al circuito de adaptación del bus DYNAMIXEL. La configuración
-utilizada se resume en la Tabla~\ref{tab:manual_uart}.
+\section{Carga del firmware y primer arranque}
 
-\begin{table}[H]
-    \centering
-    \small
-    \begin{tabularx}{\textwidth}{@{}lllX@{}}
-        \toprule
-        \textbf{Interfaz} & \textbf{Señales} & \textbf{Velocidad} & \textbf{Uso} \\
-        \midrule
-        UART0 & USB/programación & 115200~bit/s & Carga del firmware y registro de arranque. \\
-        UART1 & TX: GPIO4; RX: GPIO5 & 115200~bit/s & Comandos y telemetría. \\
-        UART2 & TX: GPIO16; RX: GPIO17; DIR: GPIO2 & 1~Mbit/s & Bus \textit{half-duplex} de los AX-12A. \\
-        \bottomrule
-    \end{tabularx}
-    \caption{Interfaces serie empleadas en el ESP32.}
-    \label{tab:manual_uart}
-\end{table}
+Con el entorno de ESP-IDF cargado en la terminal, o desde la extensión de ESP-IDF
+para VS~Code, se compila y se carga el firmware en el ESP32:
 
-Para una prueba directa de la UART1 puede utilizarse un adaptador USB--UART de
-3,3~V. Su RX debe conectarse al GPIO4 del ESP32, su TX al GPIO5 y ambas placas
-deben compartir GND. No debe aplicarse una señal serie de 5~V al ESP32. Cada
-comando se transmite como una línea de texto terminada en salto de línea. La
-consola USB de programación no sustituye esta conexión, ya que corresponde a la
-UART0.
-
-\section*{D.3. Compilación y carga}
-
-Con el entorno de ESP-IDF inicializado, el firmware se compila y carga mediante:
-
-\begin{lstlisting}[basicstyle=\ttfamily\small,frame=single,breaklines=true]
-cd /ruta/al/proyecto/firmware_esp32
+\begin{lstlisting}[style=manual]
+cd hexapod-ros2/firmware_esp32
 idf.py build
 idf.py -p /dev/ttyUSB0 flash monitor
 \end{lstlisting}
 
-El nombre del puerto puede ser distinto, por ejemplo \texttt{/dev/ttyACM0}. La
-orden \texttt{monitor} muestra la salida de depuración de la UART0 y se abandona
-con \texttt{Ctrl+]}.
+Conviene cargarlo con los actuadores sin alimentar, porque el escaneo del bus y
+la activación del par solo se hacen al arrancar. La Tabla~\ref{tab:manual_uart}
+resume los tres puertos serie del ESP32.
 
-La carga puede realizarse sin alimentar los actuadores. Sin embargo, antes de
-la puesta en marcha real debe estar disponible el bus completo y debe
-reiniciarse el ESP32, puesto que el escaneo y la activación de par se ejecutan
-una sola vez durante el arranque.
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \captionsetup{skip=4pt}
+    \begin{tabularx}{\textwidth}{@{}lllX@{}}
+        \toprule
+        \textbf{Puerto} & \textbf{Pines} & \textbf{Velocidad} & \textbf{Uso} \\
+        \midrule
+        UART0 & USB & 115\,200~bit/s & Programación y depuración \\
+        UART1 & TX GPIO4, RX GPIO5 & 115\,200~bit/s & Comandos y telemetría \\
+        UART2 & TX GPIO16, RX GPIO17, DIR GPIO2 & 1~Mbit/s & Bus de los AX-12A \\
+        \bottomrule
+    \end{tabularx}
+    \caption{Puertos serie del ESP32.}
+    \label{tab:manual_uart}
+\end{table}
 
-\section*{D.4. Primera puesta en marcha}
+Una vez cargado, y con el robot elevado:
 
-Con el robot elevado y las conexiones revisadas, el procedimiento recomendado
-es el siguiente:
-
-\begin{enumerate}[leftmargin=*,label=\arabic*.]
-    \item Mantener inicialmente desconectada la alimentación de potencia y
-          comprobar la polaridad, la masa común y los seis ramales del bus.
-    \item Conectar la interfaz de depuración y, si se desea operar sin ROS~2,
-          un terminal serie independiente a la UART1 a 115200~bit/s, 8N1.
-    \item Alimentar el sistema o reiniciar el ESP32 con los AX-12A ya
-          disponibles en el bus.
-    \item Verificar en la consola que el escaneo detecta los servos con IDs
-          1--18 y finaliza con el mensaje \texttt{18/18 respuestas}.
-    \item Confirmar que las patas adoptan la postura neutral sin colisiones,
-          vibraciones ni movimientos en sentido contrario al esperado.
+\begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
+    \item Sin alimentar los servos, revisar la polaridad, la masa común y los seis
+          ramales del bus.
+    \item Con el monitor de la UART0 abierto, alimentar el bus y reiniciar el ESP32.
+    \item Comprobar que el escaneo termina con \texttt{Escaneo completo: 18/18
+          respuestas} y que las patas llegan a la postura neutral sin chocar,
+          vibrar ni girar al revés.
 \end{enumerate}
 
-El estado inicial del firmware es \texttt{STOP}, con periodo de marcha de 2~s, altura de
-paso de 40~mm, postura local nula y tiempo de suavizado de 1~s. Cuando se
-utiliza ROS~2, el puente modifica esta configuración al conectarse
-(Sección~D.12). El modo
-\texttt{STOP} evita el avance, pero mantiene el par de los actuadores.
+\avisomanual{\textbf{Nota.} Si el bus deja de responder porque un servo se ha
+quedado en una posición indeterminada, basta con mover ligeramente su rodamiento
+para que vuelva a funcionar.}
 
-\section*{D.5. Prueba funcional mediante UART1}
+\section{Prueba sin ROS~2}
 
-Antes de apoyar el robot en el suelo debe realizarse una prueba a baja
-velocidad. La siguiente secuencia restablece una configuración conocida, activa
-el patrón trípode y solicita un avance longitudinal reducido:
+Antes de apoyar el robot en el suelo conviene probarlo a baja velocidad
+mandándole órdenes directamente por la UART1. Basta un adaptador USB-UART de
+3,3~V: su RX va al GPIO4, su TX al GPIO5 y las masas se unen. No debe conectarse
+nunca una señal de 5~V al ESP32. En el ordenador se abre un terminal a
+115\,200~bit/s, 8N1, y cada orden se termina con un salto de línea. Esta
+secuencia hace avanzar el robot en
+trípode:
 
-\begin{lstlisting}[basicstyle=\ttfamily\small,frame=single]
-HELP
+\begin{lstlisting}[style=manual]
 MOD,0
 CMD,0,0,0
 POS,0,0,0,0,0,0
@@ -138,362 +130,124 @@ MOD,1
 CMD,20,0,0
 \end{lstlisting}
 
-Tras comprobar varios ciclos, la parada se realiza enviando primero
-\texttt{CMD,0,0,0}. Cuando haya cesado el movimiento, se envía \texttt{MOD,0}.
-Las consignas permanecen almacenadas hasta recibir una nueva orden o reiniciar
-el sistema; por ello no debe desconectarse el enlace de control mientras exista
-una velocidad distinta de cero.
+Para pararlo se envía \texttt{CMD,0,0,0}, se espera a que termine el paso y
+después \texttt{MOD,0}. La última velocidad se mantiene hasta que llega otra, de
+modo que no hay que desconectar el terminal con el robot en movimiento. Las
+órdenes disponibles y los mensajes que devuelve el firmware se describen en la
+Subsección~\ref{subsec:serial_bridge} (Figura~\ref{fig:controller_bridge}).
 
-\begin{table}[H]
-    \centering
-    \footnotesize
-    \begin{tabularx}{\textwidth}{@{}>{\ttfamily}lX@{}}
-        \toprule
-        \normalfont\textbf{Comando} & \textbf{Función} \\
-        \midrule
-        HELP o ? & Muestra la ayuda integrada. \\
-        MOD,m & Selecciona \texttt{0=STOP}, \texttt{1=TRIPOD}, \texttt{2=RIPPLE} o \texttt{3=AMBLE}. \\
-        CMD,vx,vy,vyaw & Fija las velocidades $v_x$ y $v_y$ en mm/s y $v_{yaw}$ en rad/s. \\
-        POS,r,p,y,x,ty,z & Fija la postura: rotaciones en radianes y desplazamientos en milímetros. \\
-        GAT,T,H & Fija el periodo $T$ en segundos y la altura $H$ del paso en milímetros. \\
-        SMO,t & Fija el tiempo de suavizado de la postura en segundos. \\
-        RST & Reinicia el origen de la odometría. \\
-        REG,id,a,n & Lee uno o dos bytes de la tabla de control de un AX-12A. \\
-        WREG,id,a,n,v & Escribe uno o dos bytes en la tabla de control de un AX-12A. \\
-        \bottomrule
-    \end{tabularx}
-    \caption{Comandos aceptados por la UART1.}
-    \label{tab:manual_comandos_uart}
-\end{table}
+El firmware recorta las órdenes que se salen de rango. Aun así, combinando
+valores extremos de postura y marcha se puede pedir una posición inalcanzable,
+por eso las primeras pruebas se hacen con valores pequeños. Si un mensaje
+\texttt{AXH} llega con el byte de error distinto de cero, hay que revisar ese
+servo antes de seguir.
 
-El controlador limita individualmente \textit{roll} y \textit{pitch} a
-$\pm0{,}35$~rad, el \textit{yaw} local a $\pm0{,}52$~rad, los desplazamientos
-$x$ e $y$ a $\pm40$~mm y $z$ a $\pm50$~mm. El periodo de marcha no puede ser
-inferior a 0,6~s y la altura de paso se mantiene entre 10 y 60~mm. Además, el
-generador normaliza conjuntamente el desplazamiento efectivo de cada paso, es
-decir, el que recorre el cuerpo durante una fase de apoyo, con límites de
-120~mm en X, 50~mm en Y y 0,35~rad de giro. Estos límites no evitan
-que una combinación extrema de postura y marcha pueda producir una cinemática
-inversa inválida, por lo que la validación inicial debe hacerse con consignas
-reducidas.
+\avisomanual{\textbf{Cuidado con \texttt{WREG}.} Permite escribir en la EEPROM
+del servo, incluidos su identificador y su velocidad de comunicación. Un valor
+equivocado puede dejar el servo fuera del bus.}
 
-\noindent\textbf{Advertencia sobre \texttt{WREG}.} Este comando permite
-modificar cualquier registro admitido por el firmware, incluidos parámetros de
-EEPROM como el identificador o la velocidad del bus. Debe reservarse para
-diagnóstico y utilizarse solo conociendo la tabla de control del AX-12A.
+\section{Puesta en marcha de ROS~2 en la Raspberry~Pi}
 
-\section*{D.6. Telemetría y comprobación}
+\paragraph{Instalación.} La Raspberry~Pi lleva Ubuntu 24.04 de 64~bits, que es
+la base de ROS~2 Jazzy. Sobre ella se instalan \texttt{ros-jazzy-ros-base},
+\texttt{python3-colcon-common-extensions} y \texttt{python3-rosdep} siguiendo la
+guía oficial~\cite{ros2_docs}. Para no repetirlo en cada terminal, se añade al
+final de \texttt{\textasciitilde/.bashrc}:
 
-La UART1 transmite automáticamente una línea \texttt{ODO} cada segundo y
-publica los resultados del diagnóstico de los actuadores. Las respuestas se
-interpretan de acuerdo con la Tabla~\ref{tab:manual_respuestas_uart}.
-
-\begin{table}[H]
-    \centering
-    \footnotesize
-    \begin{tabularx}{\textwidth}{@{}>{\ttfamily}lX@{}}
-        \toprule
-        \normalfont\textbf{Respuesta} & \textbf{Contenido} \\
-        \midrule
-        ODO,x,y,yaw,roll,pitch,body\_yaw,x\_body,y\_body,z\_body & Odometría plana y postura local confirmada. \\
-        AXH,id,valid,V,T,load,error & Validez, tensión, temperatura, carga y byte de error de un actuador. La tensión se expresa en décimas de voltio. \\
-        AXR,id,a,n,valid,value,error & Resultado de una lectura solicitada con \texttt{REG}. \\
-        AXW,id,a,n,valid,value,error & Resultado de una escritura solicitada con \texttt{WREG}. \\
-        \bottomrule
-    \end{tabularx}
-    \caption{Mensajes transmitidos por el firmware.}
-    \label{tab:manual_respuestas_uart}
-\end{table}
-
-Una muestra \texttt{AXH} no válida o con un byte de error distinto de cero
-debe investigarse antes de apoyar el robot. La odometría publicada es una
-estimación obtenida a partir de la consigna de marcha y no sustituye una medida
-externa del desplazamiento real.
-
-\section*{D.7. Parada y resolución de problemas}
-
-La parada ordinaria consiste en enviar \texttt{CMD,0,0,0}, esperar a que las
-patas terminen la transición y seleccionar \texttt{MOD,0}. Esta orden no
-desactiva el par; para manipular las articulaciones manualmente debe
-desconectarse la alimentación de los actuadores. Si se pierde la comunicación
-con una consigna de velocidad activa, debe cortarse dicha alimentación.
-
-Los fallos más habituales pueden localizarse con las siguientes comprobaciones:
-
-\begin{itemize}[leftmargin=*,nosep]
-    \small
-    \item \textbf{No se detecta ningún servo:} comprobar la alimentación del
-          bus, la masa común, la adaptación \textit{half-duplex}, la velocidad
-          de 1~Mbit/s y las señales GPIO16, GPIO17 y GPIO2.
-    \item \textbf{El escaneo es incompleto:} revisar el ID, el cableado y la
-          alimentación del ramal correspondiente. No debe haber IDs repetidos.
-    \item \textbf{No se reciben comandos:} comprobar que se utiliza la UART1,
-          que TX y RX están cruzados, que el formato es 115200~bit/s 8N1 y que
-          cada orden termina en salto de línea.
-    \item \textbf{Se registra una IK inválida:} enviar una velocidad nula,
-          recuperar la postura neutral y reducir la altura, la velocidad o el
-          desplazamiento solicitado antes de reanudar la marcha.
-    \item \textbf{Una articulación gira en sentido incorrecto:} detener el
-          sistema y revisar la correspondencia de IDs, los signos y los ajustes
-          de montaje definidos en \texttt{leg\_config.cpp}.
-\end{itemize}
-
-\section*{D.8. Requisitos e instalación de ROS~2 en la Raspberry~Pi}
-
-El subsistema de alto nivel, descrito en la Sección~\ref{sec:integracion_ros2}, se
-ejecuta sobre una Raspberry~Pi~4 \cite{raspberrypi4_datasheet} con Ubuntu Server
-24.04~LTS de 64~bits, la distribución de base admitida por ROS~2 Jazzy. Sobre esa
-base se instalan el paquete \texttt{ros-jazzy-ros-base}, la herramienta de
-compilación \texttt{colcon} (\texttt{python3-colcon-common-extensions}) y el
-gestor de dependencias \texttt{rosdep} (\texttt{python3-rosdep}), siguiendo el
-procedimiento oficial de instalación de ROS~2 \cite{ros2_docs}. Instalado el
-entorno, cada sesión debe cargarlo:
-
-\begin{lstlisting}[basicstyle=\ttfamily\small,frame=single]
+\begin{lstlisting}[style=manual]
 source /opt/ros/jazzy/setup.bash
+export ROS_DOMAIN_ID=25
 \end{lstlisting}
 
-por lo que conviene añadir esta línea a \texttt{\textasciitilde/.bashrc}. La
-Tabla~\ref{tab:manual_deps_ros2} resume las dependencias declaradas por cada
-paquete del proyecto, que \texttt{rosdep} resuelve automáticamente en la
-Sección~D.11.
+El número de dominio es arbitrario, pero debe ser el mismo en todos los equipos
+que vayan a comunicarse; el robot usa el~25.
 
-\begin{table}[H]
-    \centering
-    \small
-    \begin{tabularx}{\textwidth}{@{}l l X@{}}
-        \toprule
-        \textbf{Paquete} & \textbf{Compilación} & \textbf{Dependencias} \\
-        \midrule
-        \texttt{hexapod\_bridge} & \texttt{ament\_python} & \texttt{rclpy}, \texttt{geometry\_msgs}, \texttt{nav\_msgs}, \texttt{std\_msgs}, \texttt{tf\_transformations}, \texttt{python3-serial} \\
-        \texttt{hexapod\_web} & \texttt{ament\_python} & \texttt{rclpy}, \texttt{geometry\_msgs}, \texttt{nav\_msgs}, \texttt{std\_msgs}, \texttt{tf\_transformations}, \texttt{python3-flask} \\
-        \texttt{obstacle\_avoider} & \texttt{ament\_python} & \texttt{rclpy}, \texttt{sensor\_msgs}, \texttt{geometry\_msgs}, \texttt{python3-numpy} \\
-        \texttt{sllidar\_ros2} & \texttt{ament\_cmake} & \texttt{rclcpp}, \texttt{std\_srvs}, \texttt{sensor\_msgs} \\
-        \texttt{hexapod\_bringup} & \texttt{ament\_cmake} & \texttt{launch}, \texttt{launch\_ros}, \texttt{ament\_index\_python}, \texttt{laser\_filters} y los cuatro paquetes anteriores \\
-        \bottomrule
-    \end{tabularx}
-    \caption{Dependencias declaradas por los paquetes ROS~2 del hexápodo.}
-    \label{tab:manual_deps_ros2}
-\end{table}
+\paragraph{Enlace con el ESP32.} La Raspberry~Pi se comunica con el ESP32 por su
+UART interna (\texttt{/dev/ttyAMA0}), sin adaptador: GPIO14 (TX) al GPIO5 del
+ESP32, GPIO15 (RX) al GPIO4 y masa común. Los dos trabajan a 3,3~V, así que no
+hace falta adaptar niveles. Por defecto esa UART la usa el Bluetooth, por lo
+que hay que liberarla. En \texttt{/boot/firmware/config.txt} se añade:
 
-\section*{D.9. Enlace serie con el ESP32}
-
-A diferencia de la prueba directa descrita en la Sección~D.2, en funcionamiento
-normal el puente \texttt{/esp32\_bridge} se comunica con el ESP32 a través del
-UART por hardware de la propia Raspberry~Pi (\texttt{/dev/ttyAMA0}), sin
-adaptador USB--UART intermedio: el GPIO14 (TX) se conecta al GPIO5 (RX) del
-ESP32, el GPIO15 (RX) al GPIO4 (TX) del ESP32, y ambas placas comparten masa.
-Al ser ambos extremos de 3,3~V, no se necesita la adaptación de niveles que sí
-exige el bus de los AX-12A.
-
-En la Raspberry~Pi~4, la interfaz PL011 que corresponde a \texttt{/dev/ttyAMA0}
-está asignada por defecto al controlador Bluetooth, por lo que debe liberarse y
-habilitarse manualmente. En \texttt{/boot/firmware/config.txt} se añade:
-
-\begin{lstlisting}[basicstyle=\ttfamily\small,frame=single]
+\begin{lstlisting}[style=manual]
 enable_uart=1
 dtoverlay=disable-bt
 \end{lstlisting}
 
-y se deshabilitan los servicios que, de lo contrario, reutilizarían el puerto
-como consola serie:
+A continuación se desactivan los servicios que ocuparían el puerto y se da
+permiso al usuario para usarlo:
 
-\begin{lstlisting}[basicstyle=\ttfamily\small,frame=single,breaklines=true]
+\begin{lstlisting}[style=manual]
 sudo systemctl disable --now hciuart.service
 sudo systemctl disable --now serial-getty@ttyAMA0.service
 sudo usermod -aG dialout $USER
 \end{lstlisting}
 
-Tras reiniciar, \texttt{/dev/ttyAMA0} debe existir y ser accesible sin
-privilegios de superusuario; este es el puerto y la velocidad (115200~bit/s)
-configurados por defecto en \texttt{hexapod\_bridge/config/esp32\_bridge.yaml}.
+Si \texttt{/boot/firmware/cmdline.txt} contiene \texttt{console=serial0,115200},
+también conviene quitarlo. Si no, el núcleo escribe sus mensajes de arranque por
+el mismo cable que va al ESP32. Después se reinicia la Raspberry~Pi y se
+comprueba que \texttt{/dev/ttyAMA0} existe. 
 
-\noindent\fcolorbox{black}{gray!10}{%
-    \parbox{0.94\textwidth}{%
-        \textbf{Precaución.} Un error en \texttt{config.txt} puede impedir el
-        arranque gráfico o dejar la Raspberry~Pi sin consola serie de
-        emergencia. Conviene conservar una copia del archivo original y
-        disponer de acceso por SSH antes de reiniciar.
-    }%
-}
+\paragraph{Compilación.} El repositorio~\cite{repositorio_hexapodo} se clona en
+la Raspberry~Pi:
 
-\section*{D.10. Preparación del LiDAR}
-
-El RPLIDAR~A1M8 se conecta por USB y se presenta como un adaptador serie
-CP210x. Para evitar que el nombre del dispositivo cambie según el orden de
-conexión, \texttt{sllidar\_ros2} \cite{sllidar_ros2} incluye la siguiente
-regla \texttt{udev}, que debe copiarse a \texttt{/etc/udev/rules.d/} y
-recargarse:
-
-\begin{lstlisting}[basicstyle=\ttfamily\small,frame=single,breaklines=true]
-KERNEL=="ttyUSB*", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", MODE:="0777", SYMLINK+="rplidar"
+\begin{lstlisting}[style=manual]
+git clone https://github.com/josuebcc/hexapod-ros2.git
+cd hexapod-ros2/ros2_ws
+sudo rosdep init      # solo la primera vez
+rosdep update
+rosdep install --from-paths src --ignore-src -r -y
+colcon build
+source install/setup.bash
 \end{lstlisting}
 
-\begin{lstlisting}[basicstyle=\ttfamily\small,frame=single,breaklines=true]
+\paragraph{LiDAR.} Para que el sensor aparezca siempre con el mismo nombre,
+independientemente del puerto USB, se instala la regla \texttt{udev} incluida en
+\texttt{sllidar\_ros2}~\cite{sllidar_ros2}:
+
+\begin{lstlisting}[style=manual]
 sudo cp src/sllidar_ros2/scripts/rplidar.rules /etc/udev/rules.d/
 sudo udevadm control --reload-rules
 sudo udevadm trigger
 \end{lstlisting}
 
-A partir de ese momento el sensor queda disponible de forma estable en
-\texttt{/dev/rplidar}, con independencia del puerto \texttt{ttyUSB} que le
-asigne el sistema, y es ese enlace el que conviene indicar al lanzamiento
-descrito en la Sección~D.12.
+Desde ese momento el sensor está en \texttt{/dev/rplidar}.
 
-\section*{D.11. Obtención y compilación del espacio de trabajo}
+\paragraph{Lanzamiento.} Todo el sistema se lanza con una sola orden:
 
-Con ROS~2 instalado y \texttt{colcon} disponible, el código del proyecto
-\cite{repositorio_hexapodo} se sitúa dentro de \texttt{src} de un espacio de
-trabajo y se compila:
-
-\begin{lstlisting}[basicstyle=\ttfamily\small,frame=single,breaklines=true]
-mkdir -p ~/ros2_ws/src
-git clone https://github.com/josuebcc/hexapod-ros2 ~/ros2_ws/src
-cd ~/ros2_ws
-rosdep install --from-paths src --ignore-src -r -y
-colcon build --symlink-install
-source install/setup.bash
+\begin{lstlisting}[style=manual]
+ros2 launch hexapod_bringup hexapod.launch.py lidar_port:=/dev/rplidar
 \end{lstlisting}
 
-El espacio de trabajo contiene cinco paquetes: los tres desarrollados para
-este proyecto (\texttt{hexapod\_bridge}, \texttt{hexapod\_web} y
-\texttt{obstacle\_avoider}), el controlador del fabricante \texttt{sllidar\_ros2}
-\cite{sllidar_ros2} y el paquete de lanzamiento \texttt{hexapod\_bringup}, que
-no contiene código propio más allá del archivo de lanzamiento descrito a
-continuación. Como con el firmware, \texttt{source install/setup.bash} debe
-añadirse a \texttt{\textasciitilde/.bashrc} para no repetirlo en cada sesión.
+Esta orden arranca el puente con el ESP32, el panel web, el controlador del
+LiDAR, su filtro y el evitador. A los dos segundos de arrancar, el puente envía
+al ESP32 la configuración de \texttt{esp32\_bridge.yaml}: marcha trípode, periodo de 2~s, altura de paso de
+30~mm y suavizado de 0,5~s. \texttt{STOP} no es un patrón de marcha distinto: el
+generador mantiene el trípode con zancada nula e ignora las velocidades
+recibidas. Al pasar a trípode, el robot sigue igual de quieto, pero ya camina en
+cuanto recibe una velocidad.
 
-\section*{D.12. Lanzamiento del sistema}
+\paragraph{Arranque automático.} Si se quiere que el sistema se lance solo al
+encender la Raspberry~Pi, basta con crear un servicio de systemd que ejecute la
+orden anterior con el mismo \texttt{ROS\_DOMAIN\_ID}.
 
-El lanzamiento conjunto se realiza con un único comando:
+\section{Uso del panel web}
 
-\begin{lstlisting}[basicstyle=\ttfamily\small,frame=single]
-ros2 launch hexapod_bringup hexapod.launch.py
-\end{lstlisting}
+El panel se abre desde cualquier navegador de la misma red, en el puerto~8080 de
+la Raspberry~Pi (\mbox{\texttt{http://<IP>:8080}}). Sus vistas se muestran en el
+\hyperref[anexo:capturas_panel_web]{Anexo~E}.
 
-que arranca \texttt{/esp32\_bridge}, \texttt{/web\_panel}, \texttt{/reactive\_node}
-(el nodo de \texttt{obstacle\_avoider}), el filtro
-\texttt{/scan\_to\_scan\_filter\_chain} de \texttt{laser\_filters} y el controlador
-\texttt{sllidar\_ros2}, en las condiciones resumidas en la
-Tabla~\ref{tab:manual_launch_args}. El puente no
-incorpora valores por defecto: si se ejecuta de forma aislada con
-\texttt{ros2 run}, debe recibir siempre el archivo \texttt{esp32\_bridge.yaml}.
+Es el único nodo que envía velocidades al robot y siempre arranca en modo
+manual. En autónomo deja de aceptar los controles manuales y reenvía las órdenes
+del evitador. Solo deja activar ese modo si el evitador está enviando órdenes,
+lo que exige que el LiDAR y su filtro estén funcionando. El botón de parada
+(\texttt{MOD,0}) devuelve el panel a manual. Cerrar el navegador \textbf{no}
+desactiva el modo autónomo. Si el evitador deja de publicar, el puente para el
+robot al cabo de un segundo.
 
-Unos dos segundos después de arrancar, \texttt{/esp32\_bridge} envía una única
-vez la configuración inicial definida en \texttt{esp32\_bridge.yaml}. Con los
-valores por defecto, esta selecciona la marcha trípode (\texttt{MOD,1}), un
-periodo de 2~s con altura de paso de 30~mm (\texttt{GAT,2,30}) y un suavizado
-de 0,5~s (\texttt{SMO,0.5}). Por tanto, a diferencia del arranque descrito en la
-Sección~D.4, el robot no permanece en \texttt{STOP}, aunque no avanza mientras
-no reciba una velocidad en \path{/hexapod/cmd_vel}.
+La vista de servos permite leer y escribir registros de cada AX-12A con
+\texttt{REG} y \texttt{WREG}. Después de escribir, el valor no se vuelve a leer
+solo: hay que pulsar \textit{Leer} para comprobarlo.
 
-\begin{table}[H]
-    \centering
-    \footnotesize
-    \begin{tabularx}{\textwidth}{@{}l l X@{}}
-        \toprule
-        \textbf{Argumento} & \textbf{Valor por defecto} & \textbf{Función} \\
-        \midrule
-        \texttt{lidar\_port} & \texttt{/dev/ttyUSB0} & Puerto serie del LiDAR (usar \texttt{/dev/rplidar} tras la Sección~D.10). \\
-        \texttt{lidar\_baud} & \texttt{115200} & Velocidad de transmisión del LiDAR. \\
-        \texttt{start\_web} & \texttt{true} & Arranca o no el panel web. \\
-        \texttt{start\_lidar} & \texttt{true} & Arranca o no el controlador del LiDAR. \\
-        \texttt{bridge\_params\_file} & \texttt{esp32\_bridge.yaml} & Parámetros del puente ESP32. \\
-        \texttt{web\_params\_file} & \texttt{web\_panel.yaml} & Parámetros del panel web. \\
-        \texttt{scan\_filters\_file} & \texttt{scan\_filters.yaml} & Filtros aplicados al barrido del LiDAR. \\
-        \bottomrule
-    \end{tabularx}
-    \caption{Argumentos de \texttt{hexapod.launch.py}.}
-    \label{tab:manual_launch_args}
-\end{table}
+\endgroup
 
-Por ejemplo, para lanzar el sistema con el LiDAR fijado por la regla
-\texttt{udev} y sin el panel web:
 
-\begin{lstlisting}[basicstyle=\ttfamily\small,frame=single,breaklines=true]
-ros2 launch hexapod_bringup hexapod.launch.py lidar_port:=/dev/rplidar start_web:=false
-\end{lstlisting}
-
-El evitador también puede ejecutarse de forma aislada, con
-\texttt{/scan\_filtered} como entrada y \texttt{/obstacle\_avoider/cmd\_vel} como
-salida, siempre que el filtro del LiDAR esté en ejecución:
-
-\begin{lstlisting}[basicstyle=\ttfamily\small,frame=single]
-ros2 run obstacle_avoider reactive_node
-\end{lstlisting}
-
-\section*{D.13. Uso del panel web}
-
-Con \texttt{/web\_panel} en ejecución, la interfaz queda disponible en el
-puerto~8080 de la Raspberry~Pi, por ejemplo en
-\url{http://192.168.1.145:8080/} dentro de la red del robot. El panel es el
-único nodo que publica en \path{/hexapod/cmd_vel} y arranca siempre en modo
-manual: en ese modo reenvía sus propios controles, mientras que en modo
-autónomo reenvía las propuestas recibidas en \path{/obstacle_avoider/cmd_vel}. La
-activación del modo autónomo, mediante las rutas \texttt{GET}/\texttt{POST}
-\texttt{/control\_mode}, exige una propuesta del evitador recibida hace menos
-de 0,5~s; en caso contrario se rechaza. Durante la autonomía el servidor
-descarta además cualquier velocidad manual con el código HTTP~409, y una
-parada (\texttt{MOD,0}) o el cierre del nodo devuelven el sistema a modo
-manual. La Tabla~\ref{tab:manual_limites_postura} recoge los límites que el
-panel aplica a la postura del cuerpo, configurables en
-\texttt{web\_panel.yaml}.
-
-\begin{table}[H]
-    \centering
-    \small
-    \begin{tabularx}{\textwidth}{@{}l c c c@{}}
-        \toprule
-        \textbf{Parámetro} & \textbf{Mínimo} & \textbf{Máximo} & \textbf{Paso} \\
-        \midrule
-        Roll & $-20^\circ$ & $20^\circ$ & $1^\circ$ \\
-        Pitch & $-20^\circ$ & $20^\circ$ & $1^\circ$ \\
-        Yaw local & $-25^\circ$ & $25^\circ$ & $1^\circ$ \\
-        $x$ & $-40$~mm & $40$~mm & $1$~mm \\
-        $y$ & $-40$~mm & $40$~mm & $1$~mm \\
-        $z$ & $-50$~mm & $50$~mm & $1$~mm \\
-        \bottomrule
-    \end{tabularx}
-    \caption{Límites de postura configurados en \texttt{web\_panel.yaml}.}
-    \label{tab:manual_limites_postura}
-\end{table}
-
-La vista de servos de la misma interfaz permite leer y escribir registros
-individuales de los AX-12A mediante los comandos \texttt{REG}/\texttt{WREG}
-descritos en la Sección~D.5; la escritura no vuelve a leer el registro de
-forma automática, por lo que la comprobación debe hacerse manualmente con el
-botón \textit{Leer}.
-
-\section*{D.14. Resolución de problemas (Raspberry~Pi y ROS~2)}
-
-\begin{itemize}[leftmargin=*,nosep]
-    \small
-    \item \textbf{\texttt{ros2 launch} no encuentra los paquetes:} falta
-          cargar \texttt{/opt/ros/jazzy/setup.bash} o
-          \texttt{install/setup.bash}, o \texttt{colcon build} terminó con
-          errores que no se revisaron.
-    \item \textbf{Permiso denegado en \texttt{/dev/ttyAMA0},
-          \texttt{/dev/ttyUSB0} o \texttt{/dev/rplidar}:} el usuario no
-          pertenece al grupo \texttt{dialout}; tras añadirlo es necesario
-          cerrar sesión y volver a entrar.
-    \item \textbf{El puente no recibe telemetría del ESP32:} el UART de la
-          Raspberry~Pi no está habilitado, el servicio
-          \texttt{serial-getty@ttyAMA0} sigue activo, o el puerto y la
-          velocidad de \texttt{esp32\_bridge.yaml} no coinciden con los de la
-          Sección~D.2.
-    \item \textbf{El LiDAR no aparece o cambia de nombre:} falta instalar la
-          regla \texttt{udev} de la Sección~D.10; debe usarse
-          \texttt{/dev/rplidar} en lugar de \texttt{/dev/ttyUSBn}.
-    \item \textbf{El panel web no responde:} comprobar que ningún otro
-          proceso ocupa el puerto~8080 y que la Raspberry~Pi es accesible en
-          la red utilizada.
-    \item \textbf{No es posible activar el modo autónomo:}
-          \texttt{reactive\_node} no está en ejecución o no recibe
-          \texttt{/scan\_filtered} (\texttt{start\_lidar} desactivado, LiDAR
-          desconectado o filtro detenido), o su última propuesta supera los
-          0,5~s exigidos.
-    \item \textbf{El robot no se detiene al perder la conexión:} verificar
-          que \texttt{/esp32\_bridge} sigue en ejecución y que
-          \texttt{cmd\_vel\_timeout\_s} en \texttt{esp32\_bridge.yaml}
-          conserva un valor bajo (1~s por defecto).
-\end{itemize}

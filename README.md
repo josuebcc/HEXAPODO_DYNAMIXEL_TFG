@@ -1,7 +1,7 @@
 # hexapod-ros2
 
 Repositorio oficial asociado al Trabajo Fin de Grado **Diseño e implementación
-del motor cinemático y navegación en ROS 2 de un robot hexápodo**.
+del motor cinemático y navegación de un robot hexápodo en ROS 2**.
 
 Reúne el firmware del ESP32, los paquetes de ROS 2, las fuentes de la memoria,
 la documentación Doxygen y los archivos de diseño y fabricación de la PCB

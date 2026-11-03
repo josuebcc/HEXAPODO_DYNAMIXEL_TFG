@@ -60,3 +60,6 @@ desktop.ini
 
 # Recursos locales grandes no versionados
 /Bibliografia interesante/
+
+# Copias y compilaciones temporales
+/tmp/

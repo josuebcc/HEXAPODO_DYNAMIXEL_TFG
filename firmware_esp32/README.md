@@ -7,11 +7,11 @@ interfaz de comandos y telemetría por UART.
 
 ## Requisitos
 
-- ESP-IDF 6.1.0 y un ESP32.
+- ESP-IDF 5.5.1 y un ESP32.
 - PCB con la interfaz *half-duplex* para el bus DYNAMIXEL.
 - 18 AX-12A configurados a 1 Mbit/s y con IDs del 1 al 18.
 - Alimentación adecuada para la lógica y los actuadores.
-- Cable USB para programar y, para una prueba directa, un adaptador USB--UART
+- Cable USB para programar y, para una prueba directa, un adaptador USB-UART
   de 3,3 V.
 
 > [!WARNING]
@@ -40,7 +40,7 @@ interfaz de comandos y telemetría por UART.
 | UART2 | TX: GPIO16, RX: GPIO17, DIR: GPIO2 | 1 Mbit/s | Bus *half-duplex* de los AX-12A |
 
 Para controlar el firmware directamente, conecta el RX de un adaptador
-USB--UART de 3,3 V al GPIO4, su TX al GPIO5 y une las masas. No apliques una
+USB-UART de 3,3 V al GPIO4, su TX al GPIO5 y une las masas. No apliques una
 señal serie de 5 V al ESP32. Los comandos se envían por UART1 como líneas de
 texto terminadas en `LF`; la consola USB de programación utiliza UART0 y no
 recibe estas órdenes.

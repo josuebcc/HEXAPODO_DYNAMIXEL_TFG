@@ -16,8 +16,8 @@ El driver del LiDAR se integra como un paquete independiente, y el filtrado de
 su barrido usa el paquete `laser_filters` de ROS 2, que instala `rosdep`.
 
 `obstacle_avoider` calcula propuestas continuamente. La web arranca en manual y
-es la unica que envia velocidades al puente: propias en manual, o las del
-evitador al activar la autonomia desde el panel.
+es la única que envía velocidades al puente: propias en manual, o las del
+evitador al activar la autonomía desde el panel.
 Su [README](src/obstacle_avoider/README.md) detalla el algoritmo y la puesta en marcha.
 
 ## Compilación
@@ -45,7 +45,7 @@ export ROS_DOMAIN_ID=25
 source /opt/ros/jazzy/setup.bash
 ```
 
-La configuración queda guardada en el `~/.bashrc` de este ordenador. En el
-ordenador del robot debe usarse también el dominio `25`.
+Conviene añadir ambas líneas al `~/.bashrc` de los dos ordenadores para no
+tener que repetirlas en cada terminal.
 
 Los directorios `build/`, `install/` y `log/` son locales y no se versionan.

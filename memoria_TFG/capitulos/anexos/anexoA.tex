@@ -1,22 +1,75 @@
-\normalsize{El apartado ``Requisitos de las acreditaciones internacionales EUR-ACE y ABET'' de la Normativa de TFT de la ETSIT-UPM establece que ``\textit{La memoria del TFT del GITST, GIB y MUIT, y en general la de aquellas titulaciones que hayan obtenido o para las que se desee solicitar una acreditación internacional EUR-ACE o ABET, debe mostrar conciencia de la responsabilidad de la aplicación práctica de la ingeniería, el impacto social y ambiental, el compromiso con la ética profesional, la responsabilidad y las normas de la aplicación práctica de la ingeniería, así como sobre las prácticas de gestión de proyectos, gestión, y control de riesgos, entendiendo sus limitaciones}''.
+\section*{A.1. Introducción}
 
-Este anexo obligatorio del TFT tendrá un carácter sintético con los siguientes apartados:}
-\vspace{0.1cm}
+Este proyecto de fin de grado parte del hexápodo \textit{PhantomX Mark III}, una plataforma cuya
+estructura mecánica y cuyos dieciocho actuadores DYNAMIXEL AX-12A seguían siendo
+funcionales, pero cuyo controlador ArbotiX y firmware heredado limitaban su uso
+en investigación y docencia. En lugar de sustituir el robot, el trabajo renueva
+únicamente la capa que había quedado obsoleta y que nunca ha estado dirigida a ser un
+producto comercial, sino a obtener una plataforma experimental abierta. Por ello, la mayoría de sus impactos son indirectos y se concentran
+en la reutilización del hardware existente y la difusión del conocimiento generado. Este anexo identifica esos impactos, analiza con mayor detalle el más relevante y valora el proyecto desde los puntos de vista
+ético, social, económico y ambiental.
 
-\Large{\textsc{\textcolor{nar}{A1. Introducción}}} \par
-\normalsize{Breve descripción del contexto del proyecto, objetivos, necesidades que pretende cubrir o problemas que pretende resolver, centrándose en su relación con los temas sociales, económicos, éticos, legales y/o ambientales que se hayan identificado.}
-\vspace{0.1cm}
+\section*{A.2. Descripción de impactos relevantes relacionados con el proyecto}
 
-\Large{\textsc{\textcolor{nar}{A2. Descripción de impactos relevantes relacionados con el proyecto}}} \par
-\vspace{0.3cm}
-\normalsize{Síntesis del trabajo realizado en la fase 3, de selección y descripción de impactos. Presentar y justificar las conclusiones a las que se haya llegado sobre cuáles son los asuntos más relevantes relacionados con la sostenibilidad social, económica o ambiental, así como los principales grupos de interés identificados y que se han considerado en los análisis posteriores. }
-\vspace{0.1cm}
+\textbf{Impacto ambiental.} La decisión de diseño con mayor repercusión
+ambiental es conservar el chasis de aluminio y los actuadores, que son los
+componentes con mayor contenido material de la plataforma, y sustituir
+solo la electrónica de control. Así se evita que un robot mecánicamente útil se
+convierta en un residuo. Como contrapartida,
+el trabajo añade nuevos componentes y una batería LiPo, que exige una manipulación cuidadosa.
 
-\Large{\textsc{\textcolor{nar}{A3. Análisis detallado de alguno de los impactos}}} \par
-\vspace{0.3cm}
-\normalsize{ Síntesis del trabajo de análisis realizado. }
+\textbf{Impacto económico.} La modernización aprovecha los elementos de mayor
+valor de la plataforma y recurre a componentes de bajo coste y amplia
+disponibilidad. El software sobre el que se ejecuta el sistema es libre y no supone costes de licencia. Las
+herramientas comerciales se han limitado al diseño de la PCB y podrían consultarse sin esta herramienta. El coste del proyecto se detalla en el Anexo~B.
 
+\textbf{Impacto social.} El trabajo genera una plataforma documentada para la
+docencia y la investigación en robótica con patas. El {Anexo~D}
+recoge un procedimiento reproducible de puesta en marcha. Su estructura modular permite que otros estudiantes trabajen
+sobre una capa concreta (cinemática, marcha o navegación) sin conocer el resto
+del sistema.
 
-\Large{\textsc{\textcolor{nar}{A4. Conclusiones}}} \par
-\vspace{0.3cm}
-\normalsize{Valorar el proyecto desde un punto de vista ético, social, económico y medioambiental y justificar si el uso de criterios de sostenibilidad ha aportado o puede aportar valor añadido al proyecto.}
+\textbf{Impacto ético y legal.} El robot arranca en \texttt{STOP} y se detiene
+si deja de recibir consignas o detecta un obstáculo cercano. El LiDAR solo mide
+distancias, por lo que no capta datos personales. Como limitación, el panel web
+no tiene autenticación y debe usarse en una red local controlada.
+
+\textbf{Objetivos de Desarrollo Sostenible.} El proyecto se relaciona con los
+ODS de la Agenda~2030: el ODS~4 (educación de calidad),
+por su orientación docente y su documentación abierta; el ODS~9 (industria,
+innovación e infraestructura), por el desarrollo de una plataforma de
+investigación basada en tecnologías abiertas; y el ODS~12 (producción y
+consumo responsables), por la reutilización del hardware existente.
+
+\textbf{Grupos de interés.} Se han identificado los siguientes:
+\begin{itemize}[itemsep=0pt,topsep=2pt]
+    \item Estudiantes y docentes del RoboLabo y de la ETSIT-UPM.
+    \item Comunidad de robótica de código abierto, en particular la de ROS~2.
+    \item Propietarios de plataformas basadas en actuadores DYNAMIXEL.
+    \item Personas presentes en el entorno de operación del robot.
+\end{itemize}
+
+\section*{A.3. Análisis detallado de alguno de los principales impactos}
+
+El impacto más relevante es la prolongación de la vida útil de la plataforma,
+que reúne la dimensión ambiental y la económica. En el \textit{PhantomX Mark
+III} la obsolescencia estaba en el controlador y no en la mecánica, por lo que
+renovar solo esa capa permite recuperar el robot con una fracción de los
+recursos que exigiría uno nuevo. El diseño ayuda además a conservar esa vida
+útil, los cambios de servos o de montaje quedan localizados en los módulos
+\texttt{ax12} y \texttt{leg\_config}, los AX-12A desconectan el par ante un
+sobrecalentamiento y el diagnóstico vigila su temperatura, tensión y carga.
+
+Como contrapartida, la nueva electrónica supone un consumo de materiales que
+antes no existía, y tanto la batería LiPo como los componentes retirados deben
+llevarse a un punto de recogida específico al final de su vida útil. Aun así, el
+balance es favorable frente a desechar la plataforma completa.
+
+\section*{A.4. Conclusiones}
+
+El proyecto aporta una plataforma abierta y documentada para la docencia, se apoya en
+componentes de bajo coste y software libre y, al reutilizar la estructura y los
+actuadores, evita generar residuos. En conjunto, aplicar criterios de
+sostenibilidad ha aportado valor añadido, ya que modernizar el robot en lugar de
+sustituirlo es, a la vez, la opción más sostenible y la que mejor sirve a los
+trabajos futuros.

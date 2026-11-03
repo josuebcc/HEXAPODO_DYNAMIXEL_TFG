@@ -227,7 +227,7 @@ El paquete de instrucción tiene la siguiente estructura:
         0x83 & Sync Write  & Escribe simultáneamente en múltiples actuadores en una sola trama. \\
         \bottomrule
     \end{tabularx}
-    \caption{Instrucciones principales del protocolo DYNAMIXEL 1.0.}
+    \caption[Instrucciones principales del protocolo DYNAMIXEL 1.0]{Instrucciones principales del protocolo DYNAMIXEL 1.0~\cite{ref_protocolo}.}
     \label{tab:dynamixel_inst}
 \end{table}
 
@@ -283,6 +283,7 @@ El byte de error permite detectar condiciones anómalas en tiempo real sin neces
     \end{tikzpicture}
 
     \caption{Distribución de bits del byte de error del DYNAMIXEL AX-12A.}
+    {\centering\footnotesize Fuente: Elaboración propia a partir de ROBOTIS~\cite{ref_protocolo}.\par}
     \label{fig:ax12_errors}
 \end{figure}
 
@@ -338,7 +339,7 @@ indicando su dirección, tamaño, rango y tipo de acceso.
         & 0x2B & 1 & Present Temperature   & 0 -- 100           & R   \\
         \bottomrule
     \end{tabularx}
-    \caption{Mapa de memoria del DYNAMIXEL AX-12A (registros principales).}
+    \caption[Mapa de memoria del DYNAMIXEL AX-12A (registros principales)]{Mapa de memoria del DYNAMIXEL AX-12A (registros principales)~\cite{ax12a_specs}.}
     \label{tab:ax12_memory}
 \end{table}
 
@@ -2111,6 +2112,7 @@ Esta base permite desarrollar un evitador reactivo en dos etapas (Figura~\ref{fi
     \end{tikzpicture}}
     \captionsetup{justification=centering,singlelinecheck=false}
     \caption{Arquitectura en dos etapas del evitador de obstáculos.}
+    {\centering\footnotesize Fuente: Elaboración propia.\par}
     \label{fig:arquitectura_evitador}
 \end{figure}
 \vspace{-1\baselineskip}
@@ -2242,6 +2244,7 @@ La Figura~\ref{fig:evitador_sectores} recoge la lógica de decisión.
     \captionsetup{skip=3pt,justification=centering,singlelinecheck=false}
     \caption[Zonas y reglas del evitador reactivo]
     {Zonas de medida, lógica de decisión y variables del evitador reactivo.}
+    {\centering\footnotesize Fuente: Elaboración propia.\par}
     \label{fig:evitador_sectores}
 \end{figure}
 \vspace{-1.0\baselineskip}
