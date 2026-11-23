@@ -1,0 +1,148 @@
+\label{cap:validacion}
+% DATOS EDITABLES DE LA VALIDACIÓN
+% Completar después de grabar y montar el vídeo. Los identificadores P01--P10
+% corresponden a las pruebas de la tabla de validación.
+% Las marcas pendientes son visibles en el PDF para facilitar su revisión.
+\newcommand{\valCampo}[1]{\textit{[#1]}}
+
+\newcommand{\valFecha}{\valCampo{fecha}}
+\newcommand{\valEntorno}{\valCampo{superficie y entorno}}
+\newcommand{\valVersion}{\valCampo{commit o versión}}
+\newcommand{\valVideoTitulo}{Demostración funcional de la plataforma hexápoda}
+% Pegar la URL simple entre las llaves (por ejemplo, el enlace corto de YouTube).
+\newcommand{\valVideoURL}{}
+\newcommand{\valEnlaceVideo}{%
+    \ifdefempty{\valVideoURL}
+        {\valCampo{añadir enlace al vídeo}}
+        {\expandafter\url\expandafter{\valVideoURL}}}
+
+% Inicio de cada bloque EN EL VÍDEO EDITADO, no en las tomas originales.
+\newcommand{\valTiempoArranque}{\valCampo{mm:ss}}
+\newcommand{\valTiempoPostura}{\valCampo{mm:ss}}
+\newcommand{\valTiempoMarchas}{\valCampo{mm:ss}}
+\newcommand{\valTiempoMovimiento}{\valCampo{mm:ss}}
+\newcommand{\valTiempoParametros}{\valCampo{mm:ss}}
+\newcommand{\valTiempoInterfaces}{\valCampo{mm:ss}}
+\newcommand{\valTiempoOdometria}{\valCampo{mm:ss}}
+\newcommand{\valTiempoDiagnostico}{\valCampo{mm:ss}}
+\newcommand{\valTiempoParada}{\valCampo{mm:ss}}
+\newcommand{\valTiempoEvitacion}{\valCampo{mm:ss}}
+
+% Sustituir cada campo por una observación breve, incluyendo incidencias.
+% La plantilla ocupa tres páginas con los campos actuales; al ampliarlos
+% hay que volver a comprobar la paginación.
+\newcommand{\valResultadoControl}{\valCampo{respuesta de los 18 servos, lectura y escritura del LED}}
+\newcommand{\valResultadoPostura}{\valCampo{ejes ensayados, retorno a neutral y suavizado}}
+\newcommand{\valResultadoMarchas}{\valCampo{tres patrones, maniobras y parámetros realmente probados}}
+\newcommand{\valResultadoIntegracion}{\valCampo{cliente ROS, panel, odometría y parada observada}}
+\newcommand{\valResultadoEvitacion}{\valCampo{avance, giro, reanudación y parada observados}}
+\newcommand{\valLimiteLidar}{\valCampo{obstáculo o situación concreta fuera del campo de visión}}
+\newcommand{\valLimitePaso}{\valCampo{anchura del paso estrecho y comportamiento observado}}
+
+\section{Validación funcional}
+\label{sec:validacion}
+
+La validación se orienta a comprobar que los elementos desarrollados constituyen
+una plataforma experimental operativa y coherente con los objetivos de la
+Sección~\ref{sec:objetivos}. Se verifica la cadena completa, desde las órdenes del
+usuario o del evitador hasta el movimiento del robot y el retorno de telemetría.
+La evidencia se recoge en un vídeo con maniobras a velocidad real y secuencias
+continuas dentro de cada prueba.
+
+\textbf{Condiciones de ensayo.} Fecha: \valFecha; entorno: \valEntorno;
+versión del software: \valVersion. En cada bloque se indican la marcha, el
+periodo, la altura de paso y las consignas utilizadas, así como las incidencias
+observadas.
+
+\textbf{Material audiovisual V1.} \textit{\valVideoTitulo}.
+Disponible en: \valEnlaceVideo. La Tabla~\ref{tab:validacion_video} relaciona
+las pruebas con su inicio en el vídeo editado.
+
+\begin{table}[H]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.12}
+    \begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X l@{}}
+        \toprule
+        \textbf{Prueba} & \textbf{Función comprobada} & \textbf{Inicio V1} \\
+        \midrule
+        P01 & Arranque, postura neutral y comunicación con los 18 actuadores.
+            & \valTiempoArranque \\
+        P02 & Postura en seis ejes, retorno a neutral y ajuste del suavizado.
+            & \valTiempoPostura \\
+        P03 & Marchas trípode, de onda y tetrapódica; cambio entre patrones.
+            & \valTiempoMarchas \\
+        P04 & Avance y retroceso, desplazamiento lateral, giro y órdenes combinadas.
+            & \valTiempoMovimiento \\
+        P05 & Modificación del periodo y de la altura de paso.
+            & \valTiempoParametros \\
+        P06 & Control desde el panel web y desde un publicador ROS~2 externo.
+            & \valTiempoInterfaces \\
+        P07 & Publicación de odometría del modelo y reinicio de su origen.
+            & \valTiempoOdometria \\
+        P08 & Telemetría de los 18 servos, lectura de registros y escritura del LED.
+            & \valTiempoDiagnostico \\
+        P09 & Parada solicitada y caducidad de consignas en el puente ROS~2.
+            & \valTiempoParada \\
+        P10 & LiDAR, filtrado, selección manual/autónomo, evitación y limitaciones.
+            & \valTiempoEvitacion \\
+        \bottomrule
+    \end{tabularx}
+    \caption{Relación de comprobaciones funcionales y evidencia audiovisual.}
+    \label{tab:validacion_video}
+\end{table}
+
+El criterio de valoración es la correspondencia entre la función solicitada y
+la respuesta observada en las condiciones indicadas. La odometría y la postura
+publicadas por el firmware se interpretan como estados del modelo; su
+visualización acredita el intercambio de información entre subsistemas.
+
+% Segunda página del capítulo. Mantener el salto mientras se use esta plantilla.
+\newpage
+\subsection{Resultados y limitaciones observadas}
+\label{subsec:resultados_validacion}
+
+\textbf{Actuadores y electrónica (P01 y P08).} Se comprueba el acceso al bus
+compartido, la actualización de consignas y la devolución de datos. La escritura
+se demuestra mediante el LED de un servo y una lectura posterior de
+comprobación, restaurando su valor inicial. \valResultadoControl.
+
+\textbf{Cinemática y postura (P02).} Se ensayan las traslaciones y rotaciones
+del cuerpo, el retorno a la referencia y dos duraciones de transición. Se
+contrastan las consignas con el movimiento y con la postura calculada publicada
+por el firmware. \valResultadoPostura.
+
+\textbf{Locomoción (P03--P05).} Se documentan los patrones de apoyo, los
+desplazamientos y giros solicitados y la respuesta a cambios de periodo y altura
+de paso. Se conservan varios ciclos completos para cada marcha.
+\valResultadoMarchas.
+
+\textbf{Integración ROS~2 (P06, P07 y P09).} Se comprueban el control desde
+dos clientes, la publicación y el reinicio de la odometría y la respuesta del
+puente cuando dejan de renovarse las velocidades. \valResultadoIntegracion.
+
+\textbf{Percepción y evitación (P10).} Se relaciona el barrido del LiDAR con
+las decisiones de avance, corrección lateral, giro, reanudación o parada, y se
+comprueba la selección del origen manual o autónomo de las consignas.
+\valResultadoEvitacion.
+
+La experimentación identifica dos limitaciones de la evitación reactiva.
+Primero, los obstáculos que quedan fuera del campo de visión del sensor pueden
+no estar representados en el barrido: \valLimiteLidar. Segundo, en pasos
+estrechos el espacio de maniobra condiciona la respuesta del robot:
+\valLimitePaso. Estas observaciones delimitan el entorno de uso y motivan
+las mejoras de percepción y navegación propuestas en la
+Sección~\ref{sec:lineas_futuras}.
+
+La evidencia audiovisual permite valorar las funciones visibles y su
+integración. La precisión del desplazamiento, el margen de estabilidad y las
+garantías temporales requieren medidas específicas. El periodo de 20~ms descrito
+en el firmware se considera aquí su periodo nominal de control. Asimismo, queda
+pendiente la calibración de los límites mecánicos propios de cada articulación.
+
+\textbf{Balance de la validación.}
+\valCampo{Cerrar con dos o tres frases que relacionen los resultados anteriores
+con el uso de la plataforma como instrumento experimental e indiquen las
+incidencias pendientes, si las hubiera.}
+

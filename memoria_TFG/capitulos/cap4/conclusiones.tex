@@ -1,0 +1,50 @@
+% Tercera página: conclusiones y líneas futuras comparten página.
+\newpage
+\section{Conclusiones}
+\label{sec:conclusiones}
+
+El trabajo ha modernizado la plataforma \textit{PhantomX Mark III} mediante una
+arquitectura de control que conserva su mecánica y sus actuadores e integra
+electrónica de adaptación, firmware propio y una interfaz ROS~2. La aportación
+principal es disponer de una base experimental modular sobre la que desarrollar
+y probar nuevas capacidades del robot.
+
+En relación con los objetivos planteados, se ha desarrollado la capa de acceso
+a los AX-12A y la PCB de interfaz; se ha formalizado e implementado la cadena
+cinemática entre cuerpo, patas y servomotores; se ha construido un generador de
+locomoción con tres marchas configurables; y se ha establecido el intercambio de
+consignas, estado y odometría entre el ESP32 y ROS~2. El panel web permite
+utilizar y supervisar estas funciones desde una misma interfaz.
+
+La incorporación del LiDAR y del evitador reactivo permite ejercitar el conjunto
+como una cadena de percepción, decisión y movimiento. Esta integración constituye
+una primera aplicación de la plataforma y aporta una base para futuros trabajos
+de navegación con localización y planificación.
+
+\valCampo{Añadir la conclusión experimental definitiva: qué objetivos quedan
+respaldados por P01--P10, en qué entorno y con qué limitaciones. Mantener la
+distinción entre funcionamiento observado, estado calculado y magnitudes medidas.}
+
+\section{Líneas futuras}
+\label{sec:lineas_futuras}
+
+Las ampliaciones se organizan a partir de las necesidades identificadas durante
+la puesta en marcha y la validación:
+
+\begin{itemize}[leftmargin=*,itemsep=2pt,topsep=2pt]
+    \item \textbf{Calibración y robustez.} Determinar los rangos mecánicos
+    por articulación, caracterizar la periodicidad del control y añadir caducidad
+    de consignas en el ESP32 para cubrir la pérdida del enlace de alto nivel.
+
+    \item \textbf{Cobertura de percepción.} Revisar la ubicación del LiDAR y
+    estudiar sensores complementarios para los obstáculos fuera de su campo de
+    visión, teniendo en cuenta el espacio de maniobra en pasos estrechos.
+
+    \item \textbf{Estimación de estado.} Contrastar la odometría del modelo
+    con medidas externas y estudiar su corrección mediante información inercial
+    o del entorno, así como la realimentación de postura y apoyo.
+
+    \item \textbf{Navegación autónoma.} Incorporar mapas, localización y
+    planificación sobre la interfaz de velocidad existente, considerando la
+    geometría del robot y sus posibilidades de traslación y giro.
+\end{itemize}

@@ -1,8 +1,13 @@
 # Memoria del TFG
 
 Fuentes LaTeX de la memoria *Diseño e implementación del motor cinemático y
-navegación de un robot hexápodo en ROS 2*. El PDF compilado se versiona como
-`main.pdf`.
+navegación de un robot hexápodo en ROS 2*.
+
+El trabajo documenta la modernización de un PhantomX Mark III: la electrónica
+de control basada en ESP32, el motor cinemático y de locomoción, y su integración
+con ROS 2 sobre una Raspberry Pi.
+
+[Consultar la memoria en PDF](main.pdf).
 
 ## Compilación
 
@@ -18,22 +23,15 @@ cd memoria_TFG
 latexmk -pdf main.tex
 ```
 
-Los archivos auxiliares de LaTeX no se versionan.
+La compilación genera el documento `main.pdf`.
 
 ## Estructura
 
 ```text
-main.tex      Paquetes, formato, encabezado, pie y orden de los capítulos
-portada/      Portadas naranja y blanca, y logotipos de la ETSIT
+main.tex      Documento principal
+main.pdf      Memoria en PDF
+portada/      Portadas, datos del trabajo y logotipos de la ETSIT
 pre/          Resumen, agradecimientos y lista de acrónimos
-capitulos/    Un directorio por capítulo y otro para los anexos, con sus figuras
+capitulos/    Contenido de la memoria, anexos y figuras
 biblio.bib    Bibliografía en BibTeX (estilo unsrt)
 ```
-
-## Notas
-
-- El título del trabajo aparece en `portada/portadaNaranja.tex`,
-  `portada/portadaBlanca.tex` y en el pie de página definido con
-  `\fancyfoot` en `main.tex`. Si cambia, hay que actualizar los tres.
-- Solo se incluyen en la bibliografía las entradas de `biblio.bib` citadas con
-  `\cite{...}`.
